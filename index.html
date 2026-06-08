@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Feliz Cumpleaños Hermana! 🐒</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: linear-gradient(135deg, #fef9e7 0%, #fde2e4 50%, #e8dbfc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+        .game-container {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 40px 20px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(255, 182, 193, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            min-height: 380px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        h1 { color: #ff6b8b; font-size: 2.2rem; margin-bottom: 15px; font-weight: 800; text-shadow: 1px 1px 2px rgba(0,0,0,0.05); }
+        .alert-notice {
+            background: #fff5f5;
+            border-left: 4px solid #ff6b8b;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            color: #d93856;
+            font-weight: bold;
+            margin-bottom: 25px;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        /* ── SPLASH SCREEN ── */
+        .splash-screen {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            animation: fadeIn 0.6s ease;
+        }
+        .splash-icon { font-size: 4rem; margin-bottom: 18px; animation: float 3s ease-in-out infinite; }
+        .btn-open {
+            background: linear-gradient(135deg, #ff6b8b, #e040fb);
+            color: white; border: none;
+            padding: 16px 48px;
+            border-radius: 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255,107,139,0.45);
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+        .btn-open:hover { transform: scale(1.06); box-shadow: 0 8px 28px rgba(255,107,139,0.6); }
+
+        /* ── WELCOME / BIRTHDAY SCREEN ── */
+        .welcome-screen { display: none; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn 0.8s ease; }
+        .cake-icon { font-size: 5rem; margin-bottom: 15px; animation: float 3s ease-in-out infinite; }
+
+        /* ── GAME SCREEN ── */
+        .game-screen { display: none; width: 100%; animation: fadeIn 0.5s ease; }
+        .envelopes-zone {
+            display: flex; justify-content: space-around;
+            gap: 15px; margin: 30px 0; width: 100%; perspective: 1000px;
+        }
+        .envelope-card {
+            width: 95px; height: 75px;
+            position: relative; transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+        .envelope-card:hover:not(.flipped) { transform: translateY(-8px) scale(1.05); }
+        .envelope-card.flipped { transform: rotateY(180deg); pointer-events: none; }
+        .envelope-front, .envelope-back {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: 12px;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+        .envelope-front { background: #ffb6c1; font-size: 2rem; border: 1px solid rgba(255,255,255,0.3); }
+        .envelope-back { background: #ffe0e6; border: 2px dashed #ff6b8b; transform: rotateY(180deg); font-size: 2.2rem; }
+        .envelope-card.winner .envelope-back { background: linear-gradient(135deg, #a8ff78 0%, #78ffd6 100%); border: 2px solid #20bf6b; }
+
+        .alert-box {
+            background: #fff0f3; border: 2px dashed #ffb6c1;
+            padding: 20px; border-radius: 20px; margin-top: 25px;
+            display: none; animation: popIn 0.5s ease forwards; width: 100%;
+        }
+        .alert-text { color: #ff477e; font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; line-height: 1.4; }
+        .btn-action {
+            background: #ff6b8b; color: white; border: none;
+            padding: 12px 30px; border-radius: 50px;
+            font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255,107,139,0.4); transition: all 0.2s;
+        }
+        .btn-action:hover { transform: scale(1.05); background: #ff5277; }
+        .final-voucher {
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            padding: 25px; border-radius: 20px; color: white;
+            box-shadow: 0 10px 25px rgba(142,197,252,0.5);
+            display: none;
+            animation: finalReveal 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            width: 100%;
+        }
+
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+        @keyframes spinIn { 0% { transform: scale(0) rotate(-720deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes finalReveal { 0% { transform: scale(0.5) rotate(-10deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        .spin-title { animation: spinIn 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .disabled { pointer-events: none; opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="game-container">
+
+    <!-- PANTALLA 0: SPLASH -->
+    <div class="splash-screen" id="splash-screen">
+        <div class="splash-icon">🎁</div>
+        <button class="btn-open" onclick="openSurprise()">Abrir 🎀</button>
+    </div>
+
+    <!-- PANTALLA 1: CUMPLEAÑOS -->
+    <div class="welcome-screen" id="welcome-screen">
+        <div class="cake-icon">🎂</div>
+        <h1 class="spin-title">¡Feliz Cumpleaños Hermana! 🐒</h1>
+        <div class="alert-notice">Holis tonta, vas a tener 3 oportunidades para ganar tu regalo, si las pierdes todas jodiste nomas jaja</div>
+        <button class="btn-action" onclick="startGame()">Ver mi regalo 🎁</button>
+    </div>
+
+    <!-- PANTALLA 2: JUEGO -->
+    <div class="game-screen" id="game-screen">
+        <h1 id="game-title">¡Elige un sobre!</h1>
+        <div class="envelopes-zone" id="envelopes-container">
+            <div class="envelope-card" id="env-1" onclick="chooseEnvelope(1)">
+                <div class="envelope-front">✉️</div>
+                <div class="envelope-back" id="back-1">😂</div>
+            </div>
+            <div class="envelope-card" id="env-2" onclick="chooseEnvelope(2)">
+                <div class="envelope-front">✉️</div>
+                <div class="envelope-back" id="back-2">😂</div>
+            </div>
+            <div class="envelope-card" id="env-3" onclick="chooseEnvelope(3)">
+                <div class="envelope-front">✉️</div>
+                <div class="envelope-back" id="back-3">😂</div>
+            </div>
+        </div>
+        <div class="alert-box" id="alert-box">
+            <p class="alert-text" id="alert-text"></p>
+            <button class="btn-action" onclick="nextRound()" id="btn-text" style="font-size:1rem;padding:10px 25px;">Siguiente</button>
+        </div>
+        <div class="final-voucher" id="final-voucher">
+            <div style="background:rgba(255,255,255,0.25);padding:15px;border-radius:12px;border:2px dashed white;">
+                <p style="text-transform:uppercase;letter-spacing:2px;font-size:0.9rem;">Vale válido por:</p>
+                <p style="font-size:1.5rem;font-weight:bold;margin-top:5px;">Un masaje de relajación </p>
+            </div>
+            <p style="margin-top:15px;font-size:1.3rem;">🌸🌸🌸</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentRound = 1;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    // ── BIRTHDAY FANFARE ─────────────────────────────────────────────────────
+    function playBirthdaySound() {
+        const ctx = getAudioCtx();
+        const melody = [
+            {f: 293.66, t: 0.00, d: 0.18},
+            {f: 293.66, t: 0.20, d: 0.10},
+            {f: 329.63, t: 0.32, d: 0.28},
+            {f: 293.66, t: 0.62, d: 0.28},
+            {f: 392.00, t: 0.92, d: 0.28},
+            {f: 369.99, t: 1.22, d: 0.48},
+            {f: 293.66, t: 1.80, d: 0.18},
+            {f: 293.66, t: 2.00, d: 0.10},
+            {f: 329.63, t: 2.12, d: 0.28},
+            {f: 293.66, t: 2.42, d: 0.28},
+            {f: 440.00, t: 2.72, d: 0.28},
+            {f: 392.00, t: 3.02, d: 0.55},
+        ];
+        melody.forEach(({f, t, d}) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sine'; osc.frequency.value = f;
+            const st = ctx.currentTime + t;
+            gain.gain.setValueAtTime(0, st);
+            gain.gain.linearRampToValueAtTime(0.22, st + 0.03);
+            gain.gain.setValueAtTime(0.22, st + d - 0.05);
+            gain.gain.linearRampToValueAtTime(0, st + d);
+            osc.start(st); osc.stop(st + d + 0.05);
+
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.connect(gain2); gain2.connect(ctx.destination);
+            osc2.type = 'triangle'; osc2.frequency.value = f * 1.26;
+            gain2.gain.setValueAtTime(0, st);
+            gain2.gain.linearRampToValueAtTime(0.07, st + 0.03);
+            gain2.gain.setValueAtTime(0.07, st + d - 0.05);
+            gain2.gain.linearRampToValueAtTime(0, st + d);
+            osc2.start(st); osc2.stop(st + d + 0.05);
+        });
+        [0.0, 0.55, 1.1].forEach(offset => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
+            osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + offset + 0.3);
+            gain.gain.setValueAtTime(0, ctx.currentTime + offset);
+            gain.gain.linearRampToValueAtTime(0.12, ctx.currentTime + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.35);
+            osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.4);
+        });
+        for (let i = 0; i < 10; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'triangle'; osc.frequency.value = 1200 + Math.random() * 1600;
+            const t = ctx.currentTime + Math.random() * 1.5;
+            gain.gain.setValueAtTime(0, t);
+            gain.gain.linearRampToValueAtTime(0.07, t + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            osc.start(t); osc.stop(t + 0.2);
+        }
+    }
+
+    // ── FAIL SOUND ───────────────────────────────────────────────────────────
+    function playFailSound() {
+        const ctx = getAudioCtx();
+        const freqs = [
+            {f: 494, t: 0.00}, {f: 466, t: 0.15},
+            {f: 440, t: 0.30}, {f: 349, t: 0.45}, {f: 294, t: 0.65},
+        ];
+        freqs.forEach(({f, t}) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sawtooth'; osc.frequency.value = f;
+            const st = ctx.currentTime + t;
+            gain.gain.setValueAtTime(0, st);
+            gain.gain.linearRampToValueAtTime(0.18, st + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, st + 0.18);
+            osc.start(st); osc.stop(st + 0.22);
+        });
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * Math.exp(-i/(ctx.sampleRate*0.06));
+        const src = ctx.createBufferSource();
+        const drumGain = ctx.createGain();
+        src.buffer = buf; src.connect(drumGain); drumGain.connect(ctx.destination);
+        drumGain.gain.value = 0.4;
+        src.start(ctx.currentTime + 0.6); src.stop(ctx.currentTime + 1.0);
+    }
+
+    // ── WIN SOUND ────────────────────────────────────────────────────────────
+    function playWinSound() {
+        const ctx = getAudioCtx();
+        function burst(startTime, count) {
+            for (let i = 0; i < count; i++) {
+                const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let j = 0; j < d.length; j++) d[j] = (Math.random()*2-1) * Math.pow(1 - j/d.length, 1.5);
+                const src = ctx.createBufferSource();
+                const gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'bandpass'; filter.frequency.value = 1200 + Math.random()*800; filter.Q.value = 0.8;
+                src.buffer = buf; src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+                const t = startTime + i*0.04 + Math.random()*0.02;
+                gain.gain.setValueAtTime(0.3 + Math.random()*0.15, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                src.start(t); src.stop(t + 0.15);
+            }
+        }
+        for (let w = 0; w < 8; w++) burst(ctx.currentTime + w*0.22, 10 + Math.floor(Math.random()*5));
+        const fanfare = [523, 659, 784, 1047, 1319, 1047, 1319, 1568];
+        fanfare.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sine'; osc.frequency.value = freq;
+            const t = ctx.currentTime + i*0.1;
+            gain.gain.setValueAtTime(0, t);
+            gain.gain.linearRampToValueAtTime(0.2, t+0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, t+0.22);
+            osc.start(t); osc.stop(t+0.25);
+        });
+        [0, 0.4, 0.8].forEach(offset => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(660, ctx.currentTime + offset);
+            osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + offset + 0.15);
+            gain.gain.setValueAtTime(0, ctx.currentTime + offset);
+            gain.gain.linearRampToValueAtTime(0.13, ctx.currentTime + offset + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.25);
+            osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.3);
+        });
+    }
+
+    // ── SCREENS ──────────────────────────────────────────────────────────────
+    function openSurprise() {
+        getAudioCtx();
+        playBirthdaySound();
+        launchIntroConfetti();
+        document.getElementById('splash-screen').style.display = 'none';
+        document.getElementById('welcome-screen').style.display = 'flex';
+    }
+
+    function startGame() {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'block';
+    }
+
+    // ── GAME LOGIC ────────────────────────────────────────────────────────────
+    function chooseEnvelope(id) {
+        const alertBox = document.getElementById('alert-box');
+        const alertText = document.getElementById('alert-text');
+        const envelopesContainer = document.getElementById('envelopes-container');
+        const chosenCard = document.getElementById('env-' + id);
+        const chosenBack = document.getElementById('back-' + id);
+
+        envelopesContainer.classList.add('disabled');
+
+        if (currentRound === 1) {
+            chosenBack.innerText = "😂";
+            chosenCard.classList.add('flipped');
+            setTimeout(() => playFailSound(), 300);
+            setTimeout(() => {
+                alertText.innerHTML = "jaja tonta, perdiste<br><span style='font-size:0.95rem;font-weight:normal;color:#7d7385;'>te quedan 2 oportunidades!</span>";
+                document.getElementById('btn-text').innerText = "Siguiente";
+                alertBox.style.display = 'block';
+            }, 700);
+
+        } else if (currentRound === 2) {
+            chosenBack.innerText = "😂";
+            chosenCard.classList.add('flipped');
+            setTimeout(() => playFailSound(), 300);
+            setTimeout(() => {
+                alertText.innerHTML = "jaja tarada perdiste otra vez<br><span style='font-size:0.95rem;font-weight:normal;color:#7d7385;'>te queda la última oportunidad</span>";
+                document.getElementById('btn-text').innerText = "Siguiente";
+                alertBox.style.display = 'block';
+            }, 700);
+
+        } else if (currentRound === 3) {
+            chosenCard.classList.add('winner');
+            chosenBack.innerHTML = "🎉";
+            chosenCard.classList.add('flipped');
+            setTimeout(() => playWinSound(), 300);
+            setTimeout(() => {
+                envelopesContainer.style.display = 'none';
+                document.getElementById('game-title').innerText = "¡Siiii! 🥳";
+                document.getElementById('final-voucher').style.display = 'block';
+                triggerWinConfetti();
+            }, 1000);
+        }
+    }
+
+    function nextRound() {
+        for (let i = 1; i <= 3; i++) {
+            document.getElementById('env-' + i).classList.remove('flipped', 'winner');
+        }
+        currentRound++;
+        document.getElementById('alert-box').style.display = 'none';
+        setTimeout(() => document.getElementById('envelopes-container').classList.remove('disabled'), 500);
+    }
+
+    // ── CONFETTI ─────────────────────────────────────────────────────────────
+    const myConfetti = confetti.create(document.getElementById('confetti-canvas'), { resize: true, useWorker: true });
+
+    function launchIntroConfetti() {
+        const colors = ['#ffb6c1','#ff6b8b','#8ec5fc','#e0c3fc','#ffe066','#a8ff78'];
+        myConfetti({ particleCount: 100, spread: 120, origin: { x: 0.5, y: 0.4 }, colors, startVelocity: 38, ticks: 220 });
+        setTimeout(() => myConfetti({ particleCount: 50, angle: 60, spread: 70, origin: { x: 0 }, colors }), 300);
+        setTimeout(() => myConfetti({ particleCount: 50, angle: 120, spread: 70, origin: { x: 1 }, colors }), 450);
+    }
+
+    function triggerWinConfetti() {
+        const colors = ['#ffb6c1','#ff6b8b','#8ec5fc','#e0c3fc','#a8ff78','#ffe066'];
+        const end = Date.now() + 5000;
+        (function frame() {
+            myConfetti({ particleCount: 6, angle: 60, spread: 55, origin: { x: 0 }, colors });
+            myConfetti({ particleCount: 6, angle: 120, spread: 55, origin: { x: 1 }, colors });
+            if (Date.now() < end) requestAnimationFrame(frame);
+        })();
+    }
+</script>
+</body>
+</html>
